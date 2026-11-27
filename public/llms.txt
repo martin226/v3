@@ -1,0 +1,36 @@
+# Martin Sit
+
+> Engineer. Engineering at Polymarket in New York, NY. Computer science at the University of Waterloo. Builds and ships small products quickly, several of which found large audiences.
+
+This file is the plain-text version of https://martinsit.ca for language models and anyone else who would rather not parse a web page.
+
+## Experience
+
+- Polymarket: Engineering. New York, NY. Sep 2025 to present. https://polymarket.com
+- University of Waterloo: Computer science. https://uwaterloo.ca
+- Shopify: Engineering. https://shopify.com
+- Browserbase: Engineering. https://browserbase.com
+- Sunnybrook: ML research. https://sunnybrook.ca/research/
+- University of Waterloo: Research. https://cs.uwaterloo.ca/~dbarrada/
+
+## Projects
+
+- [Vibe Draw](https://tryvibedraw.com): Cursor for 3D modeling. Turns rough sketches into 3D models. 3M+ views, 2,000+ GitHub stars, inbound interest from Sequoia, a16z and GC. [Code](https://github.com/martin226/vibe-draw)
+- [Make It Jake's](https://jakesresu.me): Turns any resume into Jake's Resume template. 10,000+ users. Idea to production in under 2 days. [Code](https://github.com/martin226/makeitjakes)
+- [Slide it In](https://justslideitin.com): Turns documents into slide decks. 1,000+ users in the first 24 hours. [Code](https://github.com/martin226/slideitin)
+- [Twirl](https://dorahacks.io/buidl/21695): Turns text and images into 3D-printable models. Built in 36 hours; 2nd place overall at UofTHacks 2025. [Code](https://github.com/martin226/twirl)
+- [litenet](https://github.com/martin226/litenet): A deep learning framework written from scratch in C++.
+- [Everything else](https://github.com/martin226?tab=repositories&q=&type=source)
+
+## Writing
+
+- [Lessons from 2025](https://martinsit.ca/writing/lessons-from-2025): A reflection on 2025 covering agency, leverage, games worth playing, and environment changes.
+- [Shipping a Presentation Generator in 3 Days](https://martinsit.ca/writing/shipping-presentation-generation-3-days): How justslideitin.com went from idea to production in 3 days.
+- [Reflecting on 2024](https://martinsit.ca/writing/reflecting-on-2024): A reflection on 2024, covering growth, comparison, ego, agency, character, and an outlook for 2025.
+
+## Elsewhere
+
+- [X](https://x.com/martinsit)
+- [GitHub](https://github.com/martin226)
+- [LinkedIn](https://www.linkedin.com/in/martin-sit/)
+- Email: martinsit288@gmail.com

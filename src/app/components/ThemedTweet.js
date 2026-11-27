@@ -1,14 +1,10 @@
-"use client";
-
-import { useTheme } from "@/app/components/ThemeProvider";
 import { Tweet } from "react-tweet";
 
+// An embedded post, shown as it is.
 export default function ThemedTweet({ id }) {
-  const { theme } = useTheme();
-  
   return (
-    <div className="not-prose" data-theme={theme}>
+    <div className="tweet" data-theme="light">
       <Tweet id={id} />
     </div>
   );
-} 
+}

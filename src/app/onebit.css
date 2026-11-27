@@ -1,0 +1,679 @@
+/*
+  Shared by every page. One rule runs through all of it: the site is 1-bit.
+  Pure black on pure white, no greys, no colour. Colour and full resolution
+  exist only where the reader is looking (see components/Bits.js).
+  Rules under .home are the home page; rules under .site are the inner pages.
+*/
+
+:root {
+  --ink: #000;
+  --paper: #fff;
+  --gap: 32px;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.home {
+  /* Hold the page back until its bitmaps are drawn, so it arrives whole instead
+     of text first and pictures popping in after. The animation is the safety
+     net: if the script never reports in, show the page anyway. */
+  visibility: hidden;
+  animation: home-show 0s linear 1.5s forwards;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 40px 72px;
+}
+
+.bits-ready .home {
+  visibility: visible;
+  animation: none;
+}
+
+@keyframes home-show {
+  to {
+    visibility: visible;
+  }
+}
+
+.home ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home p,
+.home h2,
+.home h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.home a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.home a:hover {
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration-color: transparent;
+}
+
+.home a.tinted:hover {
+  background: var(--tint);
+  color: var(--tint-ink);
+}
+
+.home :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap);
+}
+
+/* masthead: the name takes two columns, facts take one each */
+.mast {
+  align-items: end;
+  padding-bottom: 72px;
+}
+
+.row > * {
+  grid-column: span 3;
+}
+
+.row > .name {
+  grid-column: span 6;
+  margin: 0 0 -0.08em -0.04em;
+  font-size: min(8.4vw, 112px);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.home .label,
+.site .label {
+  font-weight: 600;
+}
+
+/* the switch between the two views of the strip */
+.switch button {
+  padding: 0 4px;
+  margin-left: -4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Writing sits in the same list but is a page, not a view */
+.mast ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mast .name a,
+.home .mast .name a:hover,
+.site .mast .name a:not(.tweet *),
+.site .mast .name a:not(.tweet *):hover {
+  display: inline-block;
+  background: none;
+  color: inherit;
+  text-decoration: none;
+}
+
+.home .switch a,
+.site .mast .switch a:not(.tweet *) {
+  padding: 0 4px;
+  margin-left: -4px;
+  text-decoration: none;
+}
+
+.home .switch a:hover,
+.site .mast .switch a:not(.tweet *):hover {
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: currentColor;
+}
+
+.switch button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.switch button[aria-pressed="true"],
+.site .mast .switch a[aria-current="page"]:not(.tweet *),
+.site .mast .switch a[aria-current="page"]:not(.tweet *):hover {
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+}
+
+/* work */
+/* two tiles to a row in both views */
+.work > * {
+  grid-column: span 6;
+}
+
+.work {
+  row-gap: 40px;
+}
+
+.shot {
+  display: block;
+  margin-bottom: 14px;
+  border: 1px solid var(--ink);
+}
+
+.shot .bits {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.shot img,
+.shot video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.home a.shot:hover {
+  background: none;
+}
+
+.work h2 {
+  font-weight: 600;
+}
+
+.work h2 a {
+  text-decoration: none;
+}
+
+.work h2 .more {
+  margin-left: 8px;
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+/* two things on one line: one on the left, one on the right */
+.work .meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.work ul {
+  margin-top: 8px;
+}
+
+.lists {
+  margin-top: 64px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ink);
+  row-gap: 32px;
+}
+
+/* two lists, one at each end: the right-hand one sits under the header's links */
+.lists > :last-child {
+  grid-column: 10 / span 3;
+}
+
+.lists h3 {
+  margin: 0;
+  font-size: inherit;
+}
+
+.lists ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the CS webring: previous, mark, next */
+.ring {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.home .ring a,
+.site .lists .ring a:not(.tweet *) {
+  text-decoration: none;
+}
+
+.home .ring-mark:hover,
+.site .lists .ring-mark:not(.tweet *):hover {
+  background: none;
+}
+
+.ring img {
+  display: block;
+  width: 22px;
+  height: auto;
+}
+
+/* the 1-bit layer that sits over a picture or a word */
+.bits {
+  position: relative;
+}
+
+/* Until the bitmap is drawn there is nothing to cover the original, so keep
+   the original out of sight rather than flash it in full colour on load. */
+.bits:not([data-ready]) {
+  color: transparent;
+}
+
+.bits:not([data-ready]) > img,
+.bits:not([data-ready]) > video {
+  visibility: hidden;
+}
+
+.name .bits {
+  display: inline-block;
+}
+
+.bits > canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+@media (max-width: 899px) {
+  .home {
+    padding: 24px 20px 56px;
+  }
+
+  .row {
+    column-gap: 20px;
+  }
+
+  .row > * {
+    grid-column: span 6;
+  }
+
+  .row > .name {
+    grid-column: span 12;
+  }
+
+  .mast {
+    row-gap: 28px;
+    padding-bottom: 40px;
+  }
+
+  .row > .name {
+    font-size: 16vw;
+  }
+
+  .lists > *,
+  .lists > :last-child {
+    grid-column: span 6;
+  }
+
+  .work > * {
+    grid-column: span 12;
+  }
+
+  .lists {
+    margin-top: 48px;
+  }
+}
+
+/* ---------- the cursor: a black tile (see components/Cursor.js) ---------- */
+
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  /* white + difference inverts what is underneath: black on the page, white on ink */
+  background: #fff;
+  mix-blend-mode: difference;
+}
+
+.cursor[data-state="off"] {
+  visibility: hidden;
+}
+
+/* over anything clickable it doubles, still on the 4px grid */
+.cursor[data-state="over"] {
+  width: 32px;
+  height: 32px;
+  margin: -8px 0 0 -8px;
+}
+
+.has-cursor,
+.has-cursor * {
+  cursor: none !important;
+}
+
+/* inside a post the ordinary cursor comes back, for selecting and reading */
+.has-cursor .post,
+.has-cursor .post * {
+  cursor: revert !important;
+}
+
+/* ---------- inner pages: writing and posts ---------- */
+
+.site {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 40px 96px;
+}
+
+/* embedded posts bring their own link styles, so leave those alone */
+.site a:not(.tweet *) {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.site a:not(.tweet *):hover {
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration-color: transparent;
+}
+
+.site :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* everything below the header reads in one centred column */
+.site main {
+  max-width: 660px;
+  margin: 0 auto;
+}
+
+/* writing index: each post is a row on the same grid as the header, so the
+   title sits under the name, the summary under the nav, the date under the links */
+.site main:has(.posts) {
+  max-width: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.posts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ink);
+}
+
+/* the footer's rule closes the list */
+.posts li:last-child {
+  border-bottom: 0;
+}
+
+.posts li {
+  align-items: baseline;
+  padding: 22px 0 24px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.posts h2 {
+  grid-column: span 6;
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.site .posts h2 a:not(.tweet *) {
+  text-decoration: none;
+}
+
+.posts p {
+  margin: 0;
+}
+
+.posts time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* a post: one centred column, sized for reading (about 70 characters a line).
+   Spacing is in em so it scales with the text. */
+.site main:has(.post) {
+  max-width: none;
+}
+
+.post {
+  max-width: 660px;
+  margin: 0 auto;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.post p,
+.post li {
+  text-wrap: pretty;
+}
+
+.post h1,
+.post h2,
+.post h3,
+.post h4 {
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.post h1 {
+  margin: 0 0 0.4em;
+  font-size: 2.3em;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+/* the line under the title */
+.post h1 + p {
+  margin-bottom: 3em;
+  font-size: 1.1em;
+}
+
+.post h2 {
+  margin: 2.4em 0 0.6em;
+  font-size: 1.5em;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.post h3 {
+  margin: 2em 0 0.5em;
+  font-size: 1.15em;
+  line-height: 1.35;
+}
+
+.post h4 {
+  margin: 1.8em 0 0.4em;
+  font-size: 1em;
+}
+
+.post p,
+.post ul,
+.post ol,
+.post blockquote,
+.post table {
+  margin: 0 0 1.25em;
+}
+
+.post ul,
+.post ol {
+  padding-left: 1.4em;
+}
+
+.post ul {
+  list-style: square;
+}
+
+.post li + li {
+  margin-top: 0.35em;
+}
+
+.post li > ul,
+.post li > ol {
+  margin: 0.35em 0 0;
+}
+
+.post li > p {
+  margin-bottom: 0.5em;
+}
+
+.post strong {
+  font-weight: 600;
+}
+
+.post blockquote {
+  padding-left: 1.1em;
+  border-left: 2px solid var(--ink);
+}
+
+.post blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.post hr {
+  margin: 3em 0;
+  border: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.post code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.86em;
+}
+
+.post :not(pre) > code {
+  padding: 1px 4px;
+  border: 1px solid var(--ink);
+}
+
+.post pre {
+  margin: 1.8em 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border: 1px solid var(--ink);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.post pre code {
+  font-size: inherit;
+}
+
+/* syntax in one colour: weight and slant do the work */
+.post pre .token.keyword,
+.post pre .token.function,
+.post pre .token.class-name {
+  font-weight: 600;
+}
+
+.post pre .token.comment {
+  font-style: italic;
+}
+
+.post table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+
+.post th,
+.post td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--ink);
+  text-align: left;
+  vertical-align: top;
+}
+
+.post-image {
+  display: block;
+  margin: 2.2em 0;
+}
+
+/* two pictures in a row sit closer together */
+.post-image + .post-image {
+  margin-top: -1.2em;
+}
+
+.post-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tweet {
+  margin: 2.2em 0;
+}
+
+.tweet > div {
+  margin: 0 auto;
+}
+
+@media (max-width: 899px) {
+  .site {
+    padding: 24px 20px 72px;
+  }
+
+  .posts li > * {
+    grid-column: span 12;
+  }
+
+  .posts h2 {
+    margin-bottom: 8px;
+    font-size: 24px;
+  }
+
+  .post {
+    font-size: 16px;
+  }
+
+  .post h1 {
+    font-size: 2em;
+  }
+}
