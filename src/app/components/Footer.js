@@ -10,7 +10,7 @@ export default function Footer({ children }) {
         <h3 className="label">Elsewhere</h3>
         <ul>
           <li>
-            <A href="https://github.com/martin226/v2">Source code</A>
+            <A href="https://github.com/martin226/v3">Source code</A>
           </li>
           <li>
             <A href="/llms.txt">Not a human?</A>
