@@ -21,7 +21,7 @@ const BAYER = [
 ];
 
 const RADIUS = 4.5; // lens size, in tiles
-const REWIND = 1.6; // how much faster a wave runs backwards than forwards
+const SHRINK = 1.6; // how much faster a reveal that was cut short goes away
 const DITHER = 3; // how far the lens edge breaks up, in tiles
 
 function hash(c, r) {
@@ -215,26 +215,21 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
           ctx.clearRect((key % cols) * tile, Math.floor(key / cols) * tile, tile, tile);
         }
         if (wave) {
-          // The wave is a clock that runs forwards while it is still wanted and
-          // backwards, faster, once it is not: turning away half way rewinds
-          // from what is on screen instead of finishing first.
-          const back = wanted !== wave.on;
-          wave.t += Math.max(0, now - wave.last) * (back ? -REWIND : 1);
+          wave.t += Math.max(0, now - wave.last);
           wave.last = now;
           const t = wave.t;
           let pending = false;
-          for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-              const passed = t >= delay(c, r, wave.x, wave.y);
-              if (!passed) pending = true;
-              if (passed === wave.on) ctx.clearRect(c * tile, r * tile, tile, tile);
+          for (let i = 0; i < wave.at.length; i++) {
+            const passed = t >= wave.at[i];
+            if (!passed) pending = true;
+            if (passed === wave.on) {
+              ctx.clearRect((i % cols) * tile, Math.floor(i / cols) * tile, tile, tile);
             }
           }
-          if (back ? t <= 0 : !pending) {
-            full = back ? !wave.on : wave.on;
+          if (!pending) {
+            full = wave.on;
             wave = null;
             if (full) ctx.clearRect(0, 0, W, H);
-            else ctx.putImageData(base, 0, 0);
           }
         }
       }
@@ -259,9 +254,27 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       if (still.matches) {
         full = on;
         wave = null;
-      } else if (!wave) {
+      } else {
+        // Only tiles that are not yet where they should be move, so a change of
+        // mind carries on from what is on screen. A reveal spreads out from the
+        // cursor. Cut short, it shrinks back into the point the cursor left by,
+        // the far side going first.
+        const shrink = !on && wave;
+        const at = new Float32Array(cols * rows);
+        let first = Infinity;
+        for (let i = 0; i < at.length; i++) {
+          const is = wave ? wave.t >= wave.at[i] === wave.on : full;
+          if (is === on) {
+            at[i] = -1;
+            continue;
+          }
+          const d = delay(i % cols, Math.floor(i / cols), x, y);
+          at[i] = shrink ? (hash(i % cols, Math.floor(i / cols)) * 440 - d) / SHRINK : d;
+          if (at[i] < first) first = at[i];
+        }
+        for (let i = 0; i < at.length; i++) if (at[i] !== -1) at[i] -= first;
         full = false;
-        wave = { on, t: 0, last: performance.now(), x, y };
+        wave = { on, t: 0, last: performance.now(), at };
       }
       schedule();
     }
