@@ -21,6 +21,7 @@ const BAYER = [
 ];
 
 const RADIUS = 4.5; // lens size, in tiles
+const REWIND = 1.6; // how much faster a wave runs backwards than forwards
 const DITHER = 3; // how far the lens edge breaks up, in tiles
 
 function hash(c, r) {
@@ -214,7 +215,13 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
           ctx.clearRect((key % cols) * tile, Math.floor(key / cols) * tile, tile, tile);
         }
         if (wave) {
-          const t = now - wave.start;
+          // The wave is a clock that runs forwards while it is still wanted and
+          // backwards, faster, once it is not: turning away half way rewinds
+          // from what is on screen instead of finishing first.
+          const back = wanted !== wave.on;
+          wave.t += Math.max(0, now - wave.last) * (back ? -REWIND : 1);
+          wave.last = now;
+          const t = wave.t;
           let pending = false;
           for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
@@ -223,10 +230,11 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
               if (passed === wave.on) ctx.clearRect(c * tile, r * tile, tile, tile);
             }
           }
-          if (!pending) {
-            full = wave.on;
+          if (back ? t <= 0 : !pending) {
+            full = back ? !wave.on : wave.on;
             wave = null;
             if (full) ctx.clearRect(0, 0, W, H);
+            else ctx.putImageData(base, 0, 0);
           }
         }
       }
@@ -238,8 +246,8 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
     }
 
     function resolve(on, x = W / 2, y = H / 2) {
+      if (on === wanted) return;
       wanted = on;
-      if (on === (wave ? wave.on : full)) return;
       if (video) {
         // the video is only fetched now, the first time someone looks
         if (on && !still.matches) video.play().catch(() => {});
@@ -251,9 +259,9 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       if (still.matches) {
         full = on;
         wave = null;
-      } else {
+      } else if (!wave) {
         full = false;
-        wave = { on, start: performance.now(), x, y };
+        wave = { on, t: 0, last: performance.now(), x, y };
       }
       schedule();
     }
