@@ -28,25 +28,9 @@ body {
 }
 
 .home {
-  /* Hold the page back until its bitmaps are drawn, so it arrives whole instead
-     of text first and pictures popping in after. The animation is the safety
-     net: if the script never reports in, show the page anyway. */
-  visibility: hidden;
-  animation: home-show 0s linear 1.5s forwards;
   max-width: 1280px;
   margin: 0 auto;
   padding: 40px 40px 72px;
-}
-
-.bits-ready .home {
-  visibility: visible;
-  animation: none;
-}
-
-@keyframes home-show {
-  to {
-    visibility: visible;
-  }
 }
 
 .home ul {
@@ -206,6 +190,17 @@ body {
   object-fit: cover;
 }
 
+/* a tile's video lies over its still picture and appears once it is playing */
+.shot video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.shot video.is-playing {
+  opacity: 1;
+}
+
 .home a.shot:hover {
   background: none;
 }
@@ -289,14 +284,35 @@ body {
 }
 
 /* Until the bitmap is drawn there is nothing to cover the original, so keep
-   the original out of sight rather than flash it in full colour on load. */
+   the original out of sight rather than flash it in full colour on load.
+   If the script never gets there, the animation shows the original anyway. */
 .bits:not([data-ready]) {
   color: transparent;
+  animation: bits-show-text 0s linear 2s forwards;
 }
 
 .bits:not([data-ready]) > img,
 .bits:not([data-ready]) > video {
   visibility: hidden;
+  animation: bits-show-media 0s linear 2s forwards;
+}
+
+@keyframes bits-show-text {
+  to {
+    color: inherit;
+  }
+}
+
+@keyframes bits-show-media {
+  to {
+    visibility: visible;
+  }
+}
+
+/* A frame that is still loading is never empty: it shows a plain dither until
+   its own bitmap is ready to replace it. */
+.shot .bits:not([data-ready]) {
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0 / 4px 4px;
 }
 
 .name .bits {

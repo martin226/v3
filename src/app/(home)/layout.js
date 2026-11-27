@@ -18,7 +18,7 @@ export default function HomeLayout({ children }) {
         <GoogleAnalytics gaId="G-ZVLSZR04HM" />
         {/* without scripts nothing draws the bitmaps, so show the originals */}
         <noscript>
-          <style>{".home{visibility:visible!important}.bits{color:inherit!important}.bits>*{visibility:visible!important}"}</style>
+          <style>{".bits{color:inherit!important}.bits>*{visibility:visible!important}"}</style>
         </noscript>
       </head>
       <body>
