@@ -1,7 +1,4 @@
 import createMDX from "@next/mdx";
-import rehypePrism from "rehype-prism-plus";
-import remarkToc from "remark-toc";
-import rehypeSlug from "rehype-slug";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -13,12 +10,10 @@ const nextConfig = {
 };
 
 const withMDX = createMDX({
-  // Add markdown plugins here, as desired
+  // Plugins are named as strings, not imported, so the bundler can load them itself.
   options: {
-    remarkPlugins: [
-      [remarkToc, { tight: true, maxDepth: 3 }]
-    ],
-    rehypePlugins: [rehypePrism, rehypeSlug],
+    remarkPlugins: [["remark-toc", { tight: true, maxDepth: 3 }]],
+    rehypePlugins: ["rehype-prism-plus", "rehype-slug"],
   },
 });
 
