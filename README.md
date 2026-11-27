@@ -2,10 +2,10 @@
     <img alt="Logo" src="docs/logo.png" width="100" />
 </div>
 <h1 align="center">
-    Personal Website - v2
+    Personal Website - v3
 </h1>
 <p align="center">
-    The second iteration of my personal website. Built with <a href="https://nextjs.org" target="_blank">Next.js</a> and <a href="https://tailwindcss.com" target="_blank">Tailwind CSS</a>. Check it out at <a href="https://martinsit.ca" target="_blank">martinsit.ca</a>.
+    The third iteration of my personal website. Built with <a href="https://nextjs.org" target="_blank">Next.js</a>. The second iteration lives at <a href="https://github.com/martin226/v2" target="_blank">martin226/v2</a>. Check it out at <a href="https://martinsit.ca" target="_blank">martinsit.ca</a>.
 </p>
 
 ## Getting Started
