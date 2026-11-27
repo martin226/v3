@@ -282,11 +282,14 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       // show a frame from a little way in, not the blank first one
       const seek = () => {
         if (video.paused) video.currentTime = Math.min(1.5, (video.duration || 3) / 2);
+        // already playing (the tile was hovered before the video loaded): there
+        // will be no seek to wait for, so make the bitmap from this frame
+        else rebake();
       };
-      const rebake = () => {
+      function rebake() {
         base = null;
         draw();
-      };
+      }
       video.addEventListener("loadeddata", seek);
       video.addEventListener("seeked", rebake);
       if (video.readyState >= 2) seek();
