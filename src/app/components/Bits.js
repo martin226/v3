@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-// Lays a 1-bit version over its child (a picture, a video, or a line of text)
+// Lays a 1-bit version over its child (a picture or a line of text)
 // and removes it, tile by tile, where the reader is looking.
 //   cell: size of one bitmap pixel, in CSS px
 //   tile: size of one reveal tile, in bitmap pixels
@@ -37,8 +37,8 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
     const el = wrap.current;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
-    const media = el.querySelector("img, video");
-    const video = media && media.tagName === "VIDEO" ? media : null;
+    const media = el.querySelector("img"); // the still picture the bitmap is made from
+    const video = el.querySelector("video"); // optional: plays over the picture once resolved
     const group = el.closest("[data-resolve]");
     // with no cursor to follow, resolve by scroll position instead
     const byView = Boolean(group) && window.matchMedia("(hover: none)").matches;
@@ -77,13 +77,17 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       sctx.fillStyle = "#fff";
       sctx.fillRect(0, 0, W, H);
       if (media) {
-        const sw = video ? video.videoWidth : media.naturalWidth;
-        const sh = video ? video.videoHeight : media.naturalHeight;
-        if (!sw || !sh || (video && video.readyState < 2)) return false;
-        const scale = Math.max(W / sw, H / sh); // object-fit: cover
-        const cw = W / scale;
-        const ch = H / scale;
-        sctx.drawImage(media, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H);
+        const sw = media.naturalWidth;
+        const sh = media.naturalHeight;
+        if (!media.complete || !sw || !sh) return false;
+        // object-fit: cover. Drawn by placing the whole picture (letting the
+        // canvas crop it), not by passing a source rectangle: WebKit measures a
+        // source rectangle on an SVG against its own idea of the picture's size
+        // and can draw it at a fraction of the tile.
+        const scale = Math.max(W / sw, H / sh);
+        const dw = sw * scale;
+        const dh = sh * scale;
+        sctx.drawImage(media, (W - dw) / 2, (H - dh) / 2, dw, dh);
       } else {
         // a word: redraw it at bitmap size, exactly where the browser put it
         const node = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
@@ -103,8 +107,9 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
         sctx.fillStyle = holder === el ? getComputedStyle(el.parentElement).color : style.color;
         sctx.textBaseline = "alphabetic";
         const m = sctx.measureText("M");
-        const ascent = m.fontBoundingBoxAscent;
-        const descent = m.fontBoundingBoxDescent;
+        const size = parseFloat(style.fontSize) / cell;
+        const ascent = Number.isFinite(m.fontBoundingBoxAscent) ? m.fontBoundingBoxAscent : size * 0.93;
+        const descent = Number.isFinite(m.fontBoundingBoxDescent) ? m.fontBoundingBoxDescent : size * 0.25;
         const top = (tr.top - box.top) / cell;
         sctx.fillText(
           node.data.trim(),
@@ -116,9 +121,14 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       const d = img.data;
       const n = W * H;
       const lum = new Float32Array(n);
+      let ink = 0;
       for (let i = 0; i < n; i++) {
         lum[i] = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255;
+        if (lum[i] < 0.5) ink++;
       }
+      // A word whose bitmap came out (nearly) empty was drawn wrongly. An empty
+      // white bitmap would hide the real word, so give up and show that instead.
+      if (!media && ink < n * 0.02) throw new Error("empty text bitmap");
       if (lift) {
         for (let i = 0; i < n; i++) lum[i] = lift + lum[i] * (1 - lift);
       }
@@ -149,10 +159,6 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       }
       base = img;
       el.dataset.ready = ""; // the full-colour original may now show through the gaps
-      // once every bitmap on the page exists, let the page be seen (see home.css)
-      if (!document.querySelector(".bits:not([data-ready])")) {
-        document.documentElement.classList.add("bits-ready");
-      }
       return true;
     }
 
@@ -178,9 +184,25 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       }
     }
 
+    // If the bitmap cannot be made, stop trying and show the original rather
+    // than leave a blank where it should be.
+    let failed = false;
+    function ensure() {
+      if (base) return true;
+      if (failed) return false;
+      try {
+        return bake();
+      } catch (err) {
+        failed = true;
+        canvas.style.display = "none";
+        el.dataset.ready = "";
+        return false;
+      }
+    }
+
     function frame(now) {
       raf = 0;
-      if (!base && !bake()) return;
+      if (!ensure()) return;
       if (pointer.active && !group && !byView) stamp(now);
       for (const [key, until] of lit) if (until <= now) lit.delete(key);
 
@@ -219,10 +241,11 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       wanted = on;
       if (on === (wave ? wave.on : full)) return;
       if (video) {
+        // the video is only fetched now, the first time someone looks
         if (on && !still.matches) video.play().catch(() => {});
         if (!on) {
           video.pause();
-          bake(); // freeze on whatever frame it stopped at
+          video.classList.remove("is-playing");
         }
       }
       if (still.matches) {
@@ -259,6 +282,8 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
     function reset() {
       measure();
       base = null;
+      failed = false;
+      canvas.style.display = "";
       // a picture that was asked to resolve before it had loaded stays resolved
       full = wanted;
       wave = null;
@@ -278,24 +303,10 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
     observer.observe(el);
     document.fonts.ready.then(reset);
 
-    if (video) {
-      // show a frame from a little way in, not the blank first one
-      const seek = () => {
-        if (video.paused) video.currentTime = Math.min(1.5, (video.duration || 3) / 2);
-        // already playing (the tile was hovered before the video loaded): there
-        // will be no seek to wait for, so make the bitmap from this frame
-        else rebake();
-      };
-      function rebake() {
-        base = null;
-        draw();
-      }
-      video.addEventListener("loadeddata", seek);
-      video.addEventListener("seeked", rebake);
-      if (video.readyState >= 2) seek();
-    } else if (media) {
-      media.addEventListener("load", reset);
-    }
+    if (media) media.addEventListener("load", reset);
+    // the video takes over from the still picture once it is actually playing
+    const onPlaying = () => video.classList.add("is-playing");
+    if (video) video.addEventListener("playing", onPlaying);
 
     let viewObserver = null;
     if (group || byView) {
@@ -321,6 +332,8 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       cancelAnimationFrame(raf);
       observer.disconnect();
       viewObserver?.disconnect();
+      if (media) media.removeEventListener("load", reset);
+      if (video) video.removeEventListener("playing", onPlaying);
       if (group && !byView) {
         group.removeEventListener("pointerenter", onEnterGroup);
         group.removeEventListener("pointerleave", onLeaveGroup);

@@ -4,77 +4,8 @@ import { useEffect, useState } from "react";
 import Bits from "@/app/components/Bits";
 import Masthead from "@/app/components/Masthead";
 import Footer from "@/app/components/Footer";
-import SlideItIn from "@/app/assets/projects/slideitin.webp";
-import Twirl from "@/app/assets/projects/twirl.webp";
-import PolymarketTile from "@/app/assets/logos/polymarket-mark.svg";
-import WaterlooTile from "@/app/assets/logos/waterloo-mark.svg";
 import A from "@/app/components/A";
-
-// Each tile is the brand's mark, without the wordmark, on its own colour. The
-// versions with wordmarks are alongside in assets/logos (same name, no "-mark").
-const experience = [
-  {
-    name: "Polymarket",
-    href: "https://polymarket.com",
-    what: "Engineering",
-    where: "New York, NY",
-    dates: "Sep 2025 – Present",
-    image: PolymarketTile,
-    flat: true,
-  },
-  {
-    name: "University of Waterloo",
-    href: "https://uwaterloo.ca",
-    what: "Computer science",
-    image: WaterlooTile,
-    flat: true,
-    // Black would dither to solid black and look already resolved, so before it
-    // resolves this tile gets a dark dithered ground, a little heavier than the other one.
-    lift: 0.1,
-  },
-];
-
-const projects = [
-  {
-    name: "Vibe Draw",
-    href: "https://tryvibedraw.com",
-    code: "https://github.com/martin226/vibe-draw",
-    video: "/videos/vibedraw.mp4",
-    what: "Cursor for 3D modeling",
-    facts: ["3M+ views, 2,000+ GitHub stars", "Inbound interest from Sequoia, a16z, GC"],
-  },
-  {
-    name: "Make It Jake's",
-    href: "https://jakesresu.me",
-    code: "https://github.com/martin226/makeitjakes",
-    video: "/videos/makeitjakes.mp4",
-    what: "Any resume into Jake's Resume template",
-    facts: ["10,000+ users", "Idea to production in under 2 days"],
-  },
-  {
-    name: "Slide it In",
-    href: "https://justslideitin.com",
-    code: "https://github.com/martin226/slideitin",
-    image: SlideItIn,
-    what: "Documents into slide decks",
-    facts: ["1,000+ users in the first 24 hours"],
-  },
-  {
-    name: "Twirl",
-    href: "https://dorahacks.io/buidl/21695",
-    code: "https://github.com/martin226/twirl",
-    image: Twirl,
-    what: "Text and images into 3D-printable models",
-    facts: ["2nd place overall at UofTHacks 2025", "Built in 36 hours"],
-  },
-];
-
-const previously = [
-  { what: "Engineering", name: "Shopify", tint: ["#5e8e3e", "#fff"], href: "https://shopify.com" },
-  { what: "Engineering", name: "Browserbase", tint: ["#f03603", "#fff"], href: "https://browserbase.com" },
-  { what: "ML research", name: "Sunnybrook", tint: ["#00703c", "#fff"], href: "https://sunnybrook.ca/research/" },
-  { what: "Research", name: "UWaterloo", tint: ["#ffd54f", "#000"], href: "https://cs.uwaterloo.ca/~dbarrada/" },
-];
+import { experience, projects, previously } from "./content";
 
 const views = { Experience: experience, Projects: projects };
 const titles = { Experience: "Martin Sit", Projects: "Projects | Martin Sit" };
@@ -115,6 +46,19 @@ export default function Showcase({ initialView = "Experience" }) {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
+  useEffect(() => {
+    const warm = () => {
+      for (const p of views[initialView === "Projects" ? "Experience" : "Projects"]) {
+        const img = new Image();
+        if (p.picture.sizes) img.sizes = p.picture.sizes;
+        if (p.picture.srcSet) img.srcset = p.picture.srcSet;
+        img.src = p.picture.src;
+      }
+    };
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+    idle(warm);
+  }, [initialView]);
+
   function show(v) {
     if (v === view) return;
     setView(v);
@@ -131,11 +75,8 @@ export default function Showcase({ initialView = "Experience" }) {
           <article key={p.name} data-resolve>
             <A className="shot" href={p.href} tabIndex={-1} aria-hidden="true">
               <Bits cell={p.flat ? 1 : 2} tile={p.flat ? 8 : 4} grain={p.flat ? 2 : 1} dither={Boolean(p.flat)} lift={p.lift}>
-                {p.video ? (
-                  <video src={p.video} muted loop playsInline preload="auto" />
-                ) : (
-                  <img src={p.image.src} alt="" decoding="async" />
-                )}
+                <img {...p.picture} alt="" decoding="async" />
+                {p.video && <video src={p.video} muted loop playsInline preload="none" />}
               </Bits>
             </A>
             <div className="meta">
