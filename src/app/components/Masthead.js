@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import Bits from "./Bits";
+import Runner from "./Runner";
 import A from "@/app/components/A";
 
 const items = [
@@ -40,6 +41,7 @@ export default function Masthead({ view, onView }) {
           }
         >
           {name}
+          <Runner />
         </A>
       </Name>
       <ul className="switch">
