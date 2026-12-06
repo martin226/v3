@@ -319,6 +319,18 @@ body {
   display: inline-block;
 }
 
+.mast .name a {
+  position: relative;
+}
+
+/* white on a difference blend: black over the page, white over the letters */
+.runner {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: pixelated;
+  mix-blend-mode: difference;
+}
+
 .bits > canvas {
   position: absolute;
   left: 0;

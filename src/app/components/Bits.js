@@ -21,7 +21,8 @@ const BAYER = [
 ];
 
 const RADIUS = 4.5; // lens size, in tiles
-const SHRINK = 1.6; // how much faster a reveal that was cut short goes away
+const ON = 2.2; // how fast the picture resolves
+const OFF = 1.4; // how fast the bitmap comes back
 const DITHER = 3; // how far the lens edge breaks up, in tiles
 
 function hash(c, r) {
@@ -159,6 +160,13 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
         }
       }
       base = img;
+      if (!media) {
+        // let whoever wants to walk on the letters know where they are
+        const solid = new Uint8Array(n);
+        for (let i = 0; i < n; i++) solid[i] = d[i * 4] ? 0 : 1;
+        el.bitmap = { W, H, cell, solid };
+        el.dispatchEvent(new CustomEvent("bits:bake"));
+      }
       el.dataset.ready = ""; // the full-colour original may now show through the gaps
       return true;
     }
@@ -269,7 +277,8 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
             continue;
           }
           const d = delay(i % cols, Math.floor(i / cols), x, y);
-          at[i] = shrink ? (hash(i % cols, Math.floor(i / cols)) * 440 - d) / SHRINK : d;
+          if (on) at[i] = d / ON;
+          else at[i] = (shrink ? hash(i % cols, Math.floor(i / cols)) * 440 - d : d) / OFF;
           if (at[i] < first) first = at[i];
         }
         for (let i = 0; i < at.length; i++) if (at[i] !== -1) at[i] -= first;
