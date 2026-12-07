@@ -262,6 +262,14 @@ function paint(ctx, p, fine) {
     ctx.beginPath();
     ctx.arc(p.head[0] + 0.5, p.head[1] + 0.5, 1.9, 0, Math.PI * 2);
     ctx.fill();
+    if (p.eye) {
+      // an eye, cut out of the head on the side it is looking
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath();
+      ctx.arc(p.head[0] + 0.5 + p.eye[0], p.head[1] + 0.5 + p.eye[1], p.eye[2], 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    }
     return;
   }
   // a round head, four pixels across
@@ -301,6 +309,12 @@ export default function Runner() {
     let shown = null; // the pose on screen
     const pointer = [-1e4, -1e4]; // in the window
     let started = 0; // when it first appeared
+    let raw = null; // the pose its own business has it in
+    let watching = false; // stopped, with its eye on the cursor
+    let gaze = 0; // how far it has turned to look, 0 to 1
+    let look = null; // the pose it watches from
+    let doing = null; // the move it was last in
+    let carry = null; // what is left of the gap between that move and this one
 
     const ground = (x) => (top && x >= 0 && x < top.length ? top[Math.round(x)] : Infinity);
 
@@ -341,7 +355,11 @@ export default function Runner() {
       const { x, y } = fig;
       started ||= performance.now();
       const wait = Math.max(0.8, WAIT - (performance.now() - started) / 1000);
-      left = resting(x, y, 1);
+      left = raw = resting(x, y, 1);
+      watching = false;
+      gaze = 0;
+      look = null;
+      doing = carry = null;
       settle = 0;
       acts = [{ dur: wait, at: () => left }];
       draw(resting(fig.x, fig.y, fig.dir));
@@ -349,16 +367,44 @@ export default function Runner() {
       run();
     }
 
+    // how far the cursor is from its middle, in CSS px
+    function reach(pose) {
+      const box = canvas.getBoundingClientRect();
+      return Math.hypot(
+        pointer[0] - box.left - pose.hip[0] * PX,
+        pointer[1] - box.top - (pose.hip[1] - 3) * PX
+      );
+    }
+
+    // Stopped to watch the cursor: mid-stride it comes to a stand facing it,
+    // otherwise it stays as it is (sat down, say), and its head goes where the
+    // cursor is.
+    function watch() {
+      const box = canvas.getBoundingClientRect();
+      const cx = (pointer[0] - box.left) / PX - 0.5;
+      const cy = (pointer[1] - box.top) / PX + 0.5;
+      let body = raw;
+      if (acts[0].walk) {
+        const dx = cx - fig.x;
+        const face = Math.abs(dx) < 3 ? (look?.dir ?? fig.dir) : Math.sign(dx);
+        body = planted(resting(fig.x, fig.y, face));
+      }
+      const vx = cx - body.neck[0];
+      const vy = cy - (body.neck[1] - 2.5);
+      const d = Math.hypot(vx, vy) || 1;
+      const k = Math.min(1, d / 5) / d;
+      return {
+        ...body,
+        head: [body.neck[0] + vx * k * 1.4, body.neck[1] - 2.5 + vy * k * 0.8],
+        eye: [vx * k, vy * k],
+      };
+    }
+
     function draw(pose = shown) {
       if (!pose) return;
       shown = pose;
       // near the cursor it resolves, like the letters under the lens
-      const box = canvas.getBoundingClientRect();
-      const fine =
-        Math.hypot(
-          pointer[0] - box.left - pose.hip[0] * PX,
-          pointer[1] - box.top - (pose.hip[1] - 3) * PX
-        ) < LENS;
+      const fine = watching || reach(pose) < LENS;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.clearRect(0, 0, size[0], size[1]);
       ctx.translate(0, -1); // feet rest on the letters' top row, not in it
@@ -399,6 +445,7 @@ export default function Runner() {
       const { x: x0, y: y0, dir } = fig;
       const far = Math.abs(x1 - x0);
       const peak = 3 + far * 0.22 + Math.max(0, y0 - y1) * 0.35;
+      const begin = acts.length;
       acts.push(
         { dur: 0.14, at: (u) => crouching(x0, y0, dir, Math.sin((Math.PI * u) / 2)) },
         {
@@ -419,6 +466,8 @@ export default function Runner() {
           },
         }
       );
+      // off the ground, it sees the move through before it stops for anything
+      for (let i = begin; i < acts.length; i++) acts[i].busy = true;
     }
 
     // how far down the space beside a wall is clear
@@ -440,6 +489,7 @@ export default function Runner() {
       const x1 = Math.abs(ground(col + dir) - y1) <= 1 ? col + dir : col;
       const top = crouching(x1, y1, dir, 0.7);
       const loose = room >= 14;
+      const begin = acts.length;
       acts.push(
         { dur: 0.16, at: (u) => crouching(x0, y0, dir, 0.6 * Math.sin((Math.PI * u) / 2)) },
         {
@@ -494,6 +544,7 @@ export default function Runner() {
         },
         { dur: 0.18, at: (u) => crouching(x1, y1, dir, 0.7 * (1 - ease(u))) }
       );
+      for (let i = begin; i < acts.length; i++) acts[i].busy = true;
     }
 
     function plan() {
@@ -568,6 +619,7 @@ export default function Runner() {
         const turn = 0.62 * (1 - 0.3 * gait);
         const from = stride;
         acts.push({
+          walk: true,
           dur: (1 + Math.min(1, Math.abs(slope) / 8) * 0.7) / (WALK * pace),
           at: (u) => {
             fig.x = x0 + (a - x0) * u;
@@ -644,13 +696,40 @@ export default function Runner() {
       if (!top || !fig) return;
       let dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now;
-      let pose = null;
-      for (let guard = 0; guard < 20; guard++) {
+      const real = dt;
+      if (!acts.length) plan();
+      // with the cursor close by it stops what it is doing, once its feet are
+      // on the ground, and carries on when the cursor has gone
+      const near = shown && reach(shown) < (watching ? LENS * 1.3 : LENS);
+      if (!near) watching = false;
+      else if (!acts[0].busy) watching = true;
+      let pose = watching ? raw : null;
+      for (let guard = 0; guard < 20 && !watching; guard++) {
         if (!acts.length) plan();
         const act = acts[0];
         act.t = (act.t || 0) + dt;
         if (act.t < act.dur) {
           pose = act.at(act.t / act.dur);
+          // One move seldom ends exactly as the next begins. Whatever gap
+          // there is between them is carried over and let go of gradually, so
+          // that the body flows from one into the other and never jumps.
+          if (act !== doing && raw) {
+            carry = {};
+            for (const p of PARTS) carry[p] = [raw[p][0] - pose[p][0], raw[p][1] - pose[p][1]];
+          }
+          doing = act;
+          if (carry) {
+            const k = Math.exp(-real * 13);
+            pose = { ...pose };
+            let most = 0;
+            for (const p of PARTS) {
+              carry[p][0] *= k;
+              carry[p][1] *= k;
+              most = Math.max(most, Math.abs(carry[p][0]), Math.abs(carry[p][1]));
+              pose[p] = [pose[p][0] + carry[p][0], pose[p][1] + carry[p][1]];
+            }
+            if (most < 0.05) carry = null;
+          }
           break;
         }
         dt = act.t - act.dur;
@@ -658,6 +737,26 @@ export default function Runner() {
         act.done?.();
         acts.shift();
       }
+      if (pose) raw = pose;
+      gaze = Math.min(1, Math.max(0, gaze + (watching ? real / 0.22 : -real / 0.35)));
+      if (watching) {
+        const to = watch();
+        if (look) {
+          // the head follows the cursor a moment behind it
+          const k = 1 - Math.exp(-real * 14);
+          const eye = [look.eye[0] + (to.eye[0] - look.eye[0]) * k, look.eye[1] + (to.eye[1] - look.eye[1]) * k];
+          look = blend(look, to, k);
+          look.dir = to.dir;
+          look.eye = eye;
+        } else look = to;
+      }
+      if (gaze > 0 && look && pose) {
+        const k = ease(gaze);
+        const out = blend(pose, look, k);
+        out.dir = k > 0.5 ? look.dir : pose.dir;
+        out.eye = [look.eye[0], look.eye[1], 0.6 * k];
+        pose = out;
+      } else if (!watching) look = null;
       if (pose) draw(pose);
       run();
       if (!raf) last = 0; // paused: do not count the time away
@@ -678,7 +777,11 @@ export default function Runner() {
       pointer[0] = pointer[1] = -1e4;
       if (!raf) draw();
     };
+    // a finger leaves nothing behind for it to stare at
+    const onLift = (e) => e.pointerType !== "mouse" && onGone();
     window.addEventListener("pointermove", onPoint, { passive: true });
+    window.addEventListener("pointerup", onLift);
+    window.addEventListener("pointercancel", onLift);
     document.documentElement.addEventListener("pointerleave", onGone);
 
     survey();
@@ -695,6 +798,8 @@ export default function Runner() {
       cancelAnimationFrame(raf);
       bits.removeEventListener("bits:bake", survey);
       window.removeEventListener("pointermove", onPoint);
+      window.removeEventListener("pointerup", onLift);
+      window.removeEventListener("pointercancel", onLift);
       document.documentElement.removeEventListener("pointerleave", onGone);
       document.removeEventListener("visibilitychange", onShow);
       watcher.disconnect();
