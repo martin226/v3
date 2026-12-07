@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import Bits from "@/app/components/Bits";
-import Masthead from "@/app/components/Masthead";
 import Footer from "@/app/components/Footer";
 import A from "@/app/components/A";
 import { experience, projects, previously } from "./content";
@@ -31,24 +31,20 @@ function Roles({ items }) {
   );
 }
 
-export default function Showcase({ initialView = "Experience" }) {
-  const [view, setView] = useState(initialView);
+export default function Showcase() {
+  // Experience lives at / and Projects at /projects. The header switches
+  // between them by changing the address alone, so the strip swaps in place,
+  // each view can be linked, and Back works.
+  const view = usePathname() === "/projects" ? "Projects" : "Experience";
 
-  // Experience lives at / and Projects at /projects. Switching swaps the strip
-  // in place and updates the address, so each view can be linked and Back works.
   useEffect(() => {
-    const sync = () => {
-      const v = window.location.pathname === "/projects" ? "Projects" : "Experience";
-      setView(v);
-      document.title = titles[v];
-    };
-    window.addEventListener("popstate", sync);
-    return () => window.removeEventListener("popstate", sync);
-  }, []);
+    document.title = titles[view];
+  }, [view]);
 
+  // once the page is idle, fetch the other view's pictures so the switch is instant
   useEffect(() => {
     const warm = () => {
-      for (const p of views[initialView === "Projects" ? "Experience" : "Projects"]) {
+      for (const p of [...experience, ...projects]) {
         const img = new Image();
         if (p.picture.sizes) img.sizes = p.picture.sizes;
         if (p.picture.srcSet) img.srcset = p.picture.srcSet;
@@ -57,19 +53,11 @@ export default function Showcase({ initialView = "Experience" }) {
     };
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
     idle(warm);
-  }, [initialView]);
-
-  function show(v) {
-    if (v === view) return;
-    setView(v);
-    window.history.pushState(null, "", v === "Projects" ? "/projects" : "/");
-    document.title = titles[v];
-  }
+  }, []);
 
   return (
     <>
-      <Masthead view={view} onView={show} />
-
+      <main>
       <section className={`row work ${view.toLowerCase()}`} aria-label={view}>
         {views[view].map((p) => (
           <article key={p.name} data-resolve>
@@ -104,6 +92,7 @@ export default function Showcase({ initialView = "Experience" }) {
           </article>
         ))}
       </section>
+      </main>
 
       {/* the first column follows the view: older roles under Experience,
           the remaining projects under Projects */}

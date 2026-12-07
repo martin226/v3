@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import A from "@/app/components/A";
 
 export default async function Writing() {
   // Path to the writing directory
@@ -30,7 +31,7 @@ export default async function Writing() {
         {posts.map(({ title, date, description, slug }) => (
           <li className="row" key={slug}>
             <h2>
-              <a href={`/writing/${slug}`}>{title}</a>
+              <A href={`/writing/${slug}`}>{title}</A>
             </h2>
             <p>{description}</p>
             <time dateTime={new Date(date).toISOString().slice(0, 10)}>

@@ -11,22 +11,22 @@ const items = [
   { label: "Writing", href: "/writing" },
 ];
 
-// The header of every page. On the home page Experience and Projects switch
-// the strip in place (pass `view` and `onView`); everywhere else they are
-// links back to it.
-export default function Masthead({ view, onView }) {
+// The header of every page, mounted once for the whole site. On the home page
+// Experience and Projects only change the address (the strip below follows
+// it); from anywhere else they are links back to it.
+export default function Masthead() {
   const pathname = usePathname();
-  const onHome = Boolean(onView);
-  const Name = onHome ? "h1" : "p";
-  const name = (
-    <Bits cell={4} tile={3}>
-      Martin Sit
-    </Bits>
-  );
+  const onHome = pathname === "/" || pathname === "/projects";
+  const view = pathname === "/projects" ? "Projects" : "Experience";
+  const show = (href) => {
+    if (href !== pathname) window.history.pushState(null, "", href);
+  };
 
   return (
     <header className="row mast">
-      <Name className="name">
+      {/* the page's heading on the home page. Always the same element, so that
+          the name is not drawn again from one page to the next */}
+      <div className="name" role={onHome ? "heading" : undefined} aria-level={onHome ? 1 : undefined}>
         {/* on the home page this switches back to Experience without a reload */}
         <A
           href="/"
@@ -35,15 +35,17 @@ export default function Masthead({ view, onView }) {
             onHome
               ? (e) => {
                   e.preventDefault();
-                  onView("Experience");
+                  show("/");
                 }
               : undefined
           }
         >
-          {name}
+          <Bits cell={4} tile={3}>
+            Martin Sit
+          </Bits>
           <Runner />
         </A>
-      </Name>
+      </div>
       <ul className="switch">
         {items.map((item) => (
           <li key={item.label}>
@@ -51,7 +53,7 @@ export default function Masthead({ view, onView }) {
               <button
                 type="button"
                 aria-pressed={view === item.label}
-                onClick={() => onView(item.label)}
+                onClick={() => show(item.href)}
               >
                 {item.label}
               </button>

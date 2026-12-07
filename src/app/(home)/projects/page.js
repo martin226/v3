@@ -13,9 +13,5 @@ export default function Projects() {
       imageSizes: p.picture.sizes,
     });
   }
-  return (
-    <main className="home">
-      <Showcase initialView="Projects" />
-    </main>
-  );
+  return <Showcase />;
 }
