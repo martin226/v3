@@ -21,8 +21,8 @@ const BAYER = [
 ];
 
 const RADIUS = 4.5; // lens size, in tiles
-const ON = 2.2; // how fast the picture resolves
-const OFF = 1.4; // how fast the bitmap comes back
+const IN = 750; // how long a picture takes to develop, in ms
+const OUT = 500; // and how long the bitmap takes to come back
 const DITHER = 3; // how far the lens edge breaks up, in tiles
 
 function hash(c, r) {
@@ -55,8 +55,10 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
     let base = null; // the 1-bit picture
     const lit = new Map(); // tile -> time it goes dark again
     const pointer = { active: false, x: 0, y: 0 }; // in bitmap pixels
-    let wave = null;
-    let full = false;
+    let shown = 0; // how far the picture has developed, 0 (bitmap) to 1 (picture)
+    let ticked = 0; // when it last moved on
+    let work = null; // the bitmap with some of its pixels let go
+    let rank = null; // the order in which its pixels are let go
     let wanted = false; // whether the picture should currently be resolved
     let raf = 0;
 
@@ -160,6 +162,15 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
         }
       }
       base = img;
+      // The picture develops through the bitmap all at once, with no sweep or
+      // scatter: every pixel has a place in the dither pattern, and they are let
+      // go in that order, so the bitmap thins evenly until none of it is left.
+      const g = cell >= 2 ? 1 : 2;
+      work = new ImageData(new Uint8ClampedArray(d), W, H);
+      rank = new Uint8Array(n);
+      for (let y = 0, i = 0; y < H; y++) {
+        for (let x = 0; x < W; x++, i++) rank[i] = BAYER[(Math.floor(y / g) & 7) * 8 + (Math.floor(x / g) & 7)];
+      }
       if (!media) {
         // let whoever wants to walk on the letters know where they are
         const solid = new Uint8Array(n);
@@ -172,9 +183,6 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
     }
 
     /* ---------- taking it away ---------- */
-
-    const delay = (c, r, ox, oy) =>
-      Math.hypot((c + 0.5) * tile - ox, (r + 0.5) * tile - oy) * (14 / tile) + hash(c, r) * 220;
 
     function stamp(now) {
       const c0 = Math.floor(pointer.x / tile);
@@ -215,40 +223,37 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       if (pointer.active && !group && !byView) stamp(now);
       for (const [key, until] of lit) if (until <= now) lit.delete(key);
 
-      if (full && !wave) {
+      const goal = wanted ? 1 : 0;
+      if (shown !== goal) {
+        // a long gap means it was standing still, not that it has that far to go
+        const dt = ticked ? Math.min(50, Math.max(0, now - ticked)) : 16;
+        ticked = now;
+        shown = Math.min(1, Math.max(0, shown + (wanted ? dt / IN : -dt / OUT)));
+        if (shown === goal) ticked = 0;
+      } else ticked = 0;
+
+      if (shown >= 1) {
         ctx.clearRect(0, 0, W, H);
       } else {
-        ctx.putImageData(base, 0, 0);
+        if (shown > 0) {
+          const k = shown * shown * (3 - 2 * shown);
+          const limit = k * 64;
+          const out = work.data;
+          for (let i = 0; i < rank.length; i++) out[i * 4 + 3] = rank[i] < limit ? 0 : 255;
+          ctx.putImageData(work, 0, 0);
+        } else ctx.putImageData(base, 0, 0);
         for (const key of lit.keys()) {
           ctx.clearRect((key % cols) * tile, Math.floor(key / cols) * tile, tile, tile);
         }
-        if (wave) {
-          wave.t += Math.max(0, now - wave.last);
-          wave.last = now;
-          const t = wave.t;
-          let pending = false;
-          for (let i = 0; i < wave.at.length; i++) {
-            const passed = t >= wave.at[i];
-            if (!passed) pending = true;
-            if (passed === wave.on) {
-              ctx.clearRect((i % cols) * tile, Math.floor(i / cols) * tile, tile, tile);
-            }
-          }
-          if (!pending) {
-            full = wave.on;
-            wave = null;
-            if (full) ctx.clearRect(0, 0, W, H);
-          }
-        }
       }
-      if (wave || lit.size || (pointer.active && !group)) schedule();
+      if (shown !== goal || lit.size || (pointer.active && !group)) schedule();
     }
 
     function schedule() {
       if (!raf) raf = requestAnimationFrame(frame);
     }
 
-    function resolve(on, x = W / 2, y = H / 2) {
+    function resolve(on) {
       if (on === wanted) return;
       wanted = on;
       if (video) {
@@ -259,32 +264,7 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
           video.classList.remove("is-playing");
         }
       }
-      if (still.matches) {
-        full = on;
-        wave = null;
-      } else {
-        // Only tiles that are not yet where they should be move, so a change of
-        // mind carries on from what is on screen. A reveal spreads out from the
-        // cursor. Cut short, it shrinks back into the point the cursor left by,
-        // the far side going first.
-        const shrink = !on && wave;
-        const at = new Float32Array(cols * rows);
-        let first = Infinity;
-        for (let i = 0; i < at.length; i++) {
-          const is = wave ? wave.t >= wave.at[i] === wave.on : full;
-          if (is === on) {
-            at[i] = -1;
-            continue;
-          }
-          const d = delay(i % cols, Math.floor(i / cols), x, y);
-          if (on) at[i] = d / ON;
-          else at[i] = (shrink ? hash(i % cols, Math.floor(i / cols)) * 440 - d : d) / OFF;
-          if (at[i] < first) first = at[i];
-        }
-        for (let i = 0; i < at.length; i++) if (at[i] !== -1) at[i] -= first;
-        full = false;
-        wave = { on, t: 0, last: performance.now(), at };
-      }
+      if (still.matches) shown = on ? 1 : 0;
       schedule();
     }
 
@@ -302,8 +282,8 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
     const onLeave = () => {
       pointer.active = false;
     };
-    const onEnterGroup = (e) => resolve(true, ...local(e));
-    const onLeaveGroup = (e) => resolve(false, ...local(e));
+    const onEnterGroup = () => resolve(true);
+    const onLeaveGroup = () => resolve(false);
     const onFocusGroup = () => resolve(true);
     const onBlurGroup = (e) => {
       if (!group.contains(e.relatedTarget)) resolve(false);
@@ -315,8 +295,8 @@ export default function Bits({ cell = 2, tile = 4, dither = false, grain = 1, li
       failed = false;
       canvas.style.display = "";
       // a picture that was asked to resolve before it had loaded stays resolved
-      full = wanted;
-      wave = null;
+      shown = wanted ? 1 : 0;
+      ticked = 0;
       draw();
     }
 
