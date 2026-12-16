@@ -14,7 +14,7 @@ const SIDE = 10; // room either side of it
 const STEP = 5; // the tallest rise or drop taken in stride
 const HOP = 8; // the tallest rise jumped straight onto
 const SPAN = 30; // the widest dip jumped across
-const WALK = 26; // per second
+const WALK = 15; // per second, at an easy walk
 const LENS = 56; // how near the cursor has to be for it to resolve, in CSS px
 const WAIT = 1.5; // seconds it stands still after the page opens
 const THIGH = 3;
@@ -311,7 +311,10 @@ export default function Runner() {
     let left = null; // the pose it last stood in
     let settle = 1; // how far it has eased from that back into its stride
     let paced = 0; // steps until its pace changes
-    let rest = between(60, 200); // steps until it next stops for a moment
+    let rest = between(10, 40); // steps until it next stops for a moment
+    let backing = 0; // steps it still has to take backwards
+    let dared = null; // the edge it has already stopped to think about
+    let mood = ""; // what it last did when it stopped, so as not to do it twice
     let size = [0, 0];
     let scale = PX;
     let shown = null; // the pose on screen
@@ -372,6 +375,26 @@ export default function Runner() {
       doing = carry = null;
       settle = 0;
       acts = [{ dur: wait, at: () => left }];
+      // it takes the place in before it goes anywhere
+      if (Math.random() < 0.6) {
+        acts.push(
+          glide(resting(x, y, 1, 1), 0.4),
+          hold(between(0.6, 1.4)),
+          glide(resting(x, y, 1), 0.35),
+          hold(between(0.2, 0.6))
+        );
+      } else {
+        acts.push(
+          glide(stretching(x, y, 1), 0.7),
+          hold(between(0.5, 0.9)),
+          glide(resting(x, y, 1), 0.5),
+          hold(between(0.3, 0.7))
+        );
+      }
+      rest = between(10, 40);
+      backing = 0;
+      dared = null;
+      pace = aim = 0.7;
       draw(resting(fig.x, fig.y, fig.dir));
       last = 0;
       run();
@@ -560,12 +583,115 @@ export default function Runner() {
       for (let i = begin; i < acts.length; i++) acts[i].busy = true;
     }
 
+    // Stopped on level ground, it does one of a handful of things, never the
+    // same one twice running. Most are quiet; a few change where it goes next.
+    function idle(flat) {
+      const { x, y, dir } = fig;
+      const menu = [
+        ["stand", 3],
+        ["look", 3],
+        ["stretch", 2],
+        ["sit", flat ? 3 : 0],
+        ["back", 2],
+        ["turn", 2],
+        ["trip", 1],
+        ["hop", 1],
+      ].filter(([name, w]) => w && name !== mood);
+      let roll = Math.random() * menu.reduce((sum, [, w]) => sum + w, 0);
+      mood = menu.find(([, w]) => (roll -= w) < 0)?.[0] ?? "stand";
+      if (mood === "trip") {
+        // caught a foot: pitch forward, straighten up, and look at what did it
+        acts.push(
+          glide(crouching(x, y, dir, 1), 0.13),
+          hold(0.12),
+          glide(resting(x, y, dir), 0.45),
+          hold(between(0.3, 0.6)),
+          glide(resting(x, y, dir, -1), 0.3),
+          hold(between(0.7, 1.4)),
+          glide(resting(x, y, dir), 0.3),
+          hold(between(0.3, 0.8))
+        );
+        return;
+      }
+      acts.push(glide(resting(x, y, dir), 0.4));
+      if (mood === "sit") {
+        acts.push(glide(sitting(x, y, dir), 0.7), hold(between(3, 7)), glide(resting(x, y, dir), 0.7));
+      } else if (mood === "look") {
+        acts.push(
+          hold(between(0.3, 0.8)),
+          glide(resting(x, y, dir, -1), 0.35),
+          hold(between(0.7, 1.6)),
+          glide(resting(x, y, dir, Math.random() < 0.5 ? 1 : 0), 0.4),
+          hold(between(0.4, 1.2)),
+          glide(resting(x, y, dir), 0.3)
+        );
+      } else if (mood === "stretch") {
+        acts.push(
+          hold(between(0.3, 0.7)),
+          glide(stretching(x, y, dir), 0.7),
+          hold(between(0.6, 1.1)),
+          glide(resting(x, y, dir), 0.6)
+        );
+      } else if (mood === "back") {
+        // a few steps back the way it came, without turning round
+        acts.push(hold(between(0.3, 0.8)));
+        backing = Math.round(between(3, 8));
+      } else if (mood === "turn") {
+        // a change of mind
+        acts.push(
+          hold(between(0.5, 1.2)),
+          glide(resting(x, y, dir, -1), 0.35),
+          hold(between(0.4, 0.9)),
+          glide(resting(x, y, -dir), 0.45),
+          { ...hold(between(0.3, 0.8)), done: () => (fig.dir = -dir) }
+        );
+        return;
+      } else if (mood === "hop") {
+        acts.push(hold(between(0.3, 0.7)));
+        jumpTo(x, y);
+        acts.push(glide(resting(x, y, dir), 0.3));
+      } else {
+        acts.push(hold(between(1.2, 3.2)));
+      }
+      acts.push(hold(between(0.3, 0.9)));
+    }
+
     function plan() {
       const { dir } = fig;
       const col = Math.round(fig.x);
       const a = col + dir;
       const here = fig.y;
       const next = ground(a);
+
+      // stepping backwards, for as long as there is level ground behind it
+      if (backing > 0) {
+        const b = col - dir;
+        const g = ground(b);
+        if (g === Infinity || Math.abs(g - here) > 2) backing = 0;
+        else {
+          backing--;
+          const x0 = fig.x;
+          const from = stride;
+          const turn = 0.8;
+          acts.push({
+            walk: true,
+            dur: 1 / (WALK * 0.6),
+            at: (u) => {
+              fig.x = x0 + (b - x0) * u;
+              fig.y = here + (g - here) * u;
+              const pose = planted(standing(fig.x, fig.y, dir, from - u * turn, 0, -0.6));
+              if (settle < 1) {
+                settle = Math.min(1, settle + 0.05);
+                return blend(left || pose, pose, ease(settle));
+              }
+              return pose;
+            },
+            done: () => (stride = from - turn),
+          });
+          if (!backing) acts.push(glide(resting(b, g, dir), 0.3), hold(between(0.4, 1.1)));
+          return;
+        }
+      }
 
       // a wall coming up is dealt with from a pace or two back, so that it is
       // not walked into
@@ -585,46 +711,20 @@ export default function Runner() {
         const x0 = fig.x;
         const ahead = ground(col + dir * 3);
         const slope = ahead === Infinity ? 0 : Math.max(-9, Math.min(9, here - ahead));
-        // now and then it stops for a while, on level ground, and takes it easy
+        // every so often it stops, on level ground, and does something else
         if (--rest <= 0 && Math.abs(slope) < 2) {
-          rest = between(90, 320);
-          const { x, y } = fig;
-          const roll = Math.random();
+          rest = between(14, 60);
           let flat = true;
-          for (let j = -4; j <= 6; j++) if (Math.abs(ground(x + dir * j) - y) > 1) flat = false;
-          acts.push(glide(resting(x, y, dir), 0.35));
-          if (roll < 0.3 && flat) {
-            acts.push(
-              glide(sitting(x, y, dir), 0.6),
-              hold(between(1.6, 3.6)),
-              glide(resting(x, y, dir), 0.6)
-            );
-          } else if (roll < 0.55) {
-            // a look back the way it came
-            acts.push(
-              hold(between(0.3, 0.7)),
-              glide(resting(x, y, dir, -1), 0.3),
-              hold(between(0.6, 1.3)),
-              glide(resting(x, y, dir), 0.3)
-            );
-          } else if (roll < 0.75) {
-            acts.push(
-              hold(between(0.2, 0.5)),
-              glide(stretching(x, y, dir), 0.6),
-              hold(between(0.4, 0.8)),
-              glide(resting(x, y, dir), 0.5)
-            );
-          } else {
-            acts.push(hold(between(0.8, 2)));
-          }
-          acts.push(hold(between(0.15, 0.4)));
+          for (let j = -4; j <= 6; j++) if (Math.abs(ground(fig.x + dir * j) - fig.y) > 1) flat = false;
+          idle(flat);
           return;
         }
-        // and its pace drifts: mostly a walk, sometimes a dawdle or a jog
+        // and its pace drifts: mostly an easy walk, often a dawdle, and now
+        // and then a few jogged steps
         if (--paced <= 0) {
-          paced = between(14, 45);
           const roll = Math.random();
-          aim = roll < 0.2 ? between(1.6, 1.9) : roll < 0.4 ? between(0.5, 0.62) : between(0.9, 1.15);
+          paced = roll < 0.12 ? between(8, 18) : between(12, 40);
+          aim = roll < 0.12 ? between(1.6, 1.85) : roll < 0.5 ? between(0.5, 0.65) : between(0.85, 1.1);
         }
         pace += (aim - pace) * 0.25;
         const gait = pace < 1 ? Math.max(-1, (pace - 1) / 0.42) : Math.min(1, (pace - 1) / 0.6);
@@ -667,14 +767,57 @@ export default function Runner() {
       if (ground(edge) === Infinity) {
         // the end of the name: look about, then head back
         const { x, y } = fig;
+        const roll = Math.random();
+        acts.push(glide(resting(x, y, dir, 1), 0.4), hold(between(0.9, 2.4)));
+        if (roll < 0.4) {
+          acts.push(
+            glide(stretching(x, y, dir), 0.7),
+            hold(between(0.6, 1.1)),
+            glide(resting(x, y, dir), 0.6),
+            hold(between(0.4, 1))
+          );
+        } else if (roll < 0.6) {
+          acts.push(
+            glide(resting(x, y, dir, -1), 0.35),
+            hold(between(0.6, 1.2)),
+            glide(resting(x, y, dir, 1), 0.35),
+            hold(between(0.5, 1.2))
+          );
+        }
         acts.push(
-          glide(resting(x, y, dir, 1), 0.4),
-          hold(between(0.6, 1.8)),
           glide(resting(x, y, -dir), 0.45),
-          { ...hold(between(0.3, 0.9)), done: () => (fig.dir = -dir) }
+          { ...hold(between(0.4, 1.1)), done: () => (fig.dir = -dir) }
         );
+        rest = between(8, 40);
+        mood = "turn";
         return;
       }
+
+      // at a gap or a wall it often stops to size it up first: then it goes,
+      // or takes a few steps back for a run at it, or thinks better of it
+      if (dared !== edge && Math.random() < 0.5) {
+        dared = edge;
+        const { x, y } = fig;
+        const roll = Math.random();
+        acts.push(glide(resting(x, y, dir, 1), 0.35), hold(between(0.5, 1.5)));
+        if (roll < 0.2) {
+          acts.push(
+            glide(resting(x, y, -dir), 0.45),
+            { ...hold(between(0.3, 0.7)), done: () => (fig.dir = -dir) }
+          );
+          dared = null;
+          rest = between(14, 60);
+        } else if (roll < 0.5) {
+          backing = Math.round(between(3, 6));
+          pace = 1.3;
+          aim = 1.75;
+          paced = 10;
+        } else if (roll < 0.75) {
+          acts.push(glide(crouching(x, y, dir, 0.5), 0.25), glide(resting(x, y, dir), 0.25), hold(between(0.2, 0.5)));
+        }
+        return;
+      }
+      dared = null;
 
       if (ground(edge) > here + STEP) {
         // going down: make for the top of what is below, not the first corner
