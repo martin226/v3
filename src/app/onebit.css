@@ -2,13 +2,17 @@
   Shared by every page. One rule runs through all of it: the site is 1-bit.
   Pure black on pure white, no greys, no colour. Colour and full resolution
   exist only where the reader is looking (see components/Bits.js).
+  The one exception is the inside of a post, which is for reading: there the
+  text is set in softer tones and lighter weights (see "a post" at the end).
   Rules under .home are the home page; rules under .site are the inner pages.
 */
 
 :root {
   --ink: #000;
   --paper: #fff;
-  --gap: 32px;
+  /* the one accent: the figure on the name, a link under the cursor, selected text */
+  --accent: #2450ff;
+  --gap: 24px;
 }
 
 body {
@@ -16,21 +20,21 @@ body {
   color: var(--ink);
   background: var(--paper);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background: var(--ink);
+  background: var(--accent);
   color: var(--paper);
 }
 
 .home {
-  max-width: 1280px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 40px 40px 72px;
+  padding: 32px 32px 64px;
 }
 
 .home ul {
@@ -55,14 +59,13 @@ body {
 }
 
 .home a:hover {
-  background: var(--ink);
-  color: var(--paper);
-  text-decoration-color: transparent;
+  color: var(--accent);
 }
 
 .home a.tinted:hover {
   background: var(--tint);
   color: var(--tint-ink);
+  text-decoration-color: transparent;
 }
 
 .home :focus-visible {
@@ -79,7 +82,7 @@ body {
 /* masthead: the name takes two columns, facts take one each */
 .mast {
   align-items: end;
-  padding-bottom: 72px;
+  padding-bottom: 56px;
 }
 
 .row > * {
@@ -89,7 +92,7 @@ body {
 .row > .name {
   grid-column: span 6;
   margin: 0 0 -0.08em -0.04em;
-  font-size: min(8.4vw, 112px);
+  font-size: min(5.3vw, 68px);
   line-height: 1;
   font-weight: 700;
   letter-spacing: -0.05em;
@@ -101,19 +104,13 @@ body {
   font-weight: 600;
 }
 
-/* the switch between the two views of the strip */
-.switch button {
-  padding: 0 4px;
-  margin-left: -4px;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-/* Writing sits in the same list but is a page, not a view */
+/* one line at the right-hand end: Writing, then where else to find me */
 .mast ul {
+  grid-column: 7 / span 6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 20px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -129,30 +126,6 @@ body {
   text-decoration: none;
 }
 
-.home .switch a,
-.site .mast .switch a:not(.tweet *) {
-  padding: 0 4px;
-  margin-left: -4px;
-  text-decoration: none;
-}
-
-.home .switch a:hover,
-.site .mast .switch a:not(.tweet *):hover {
-  background: none;
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  text-decoration-color: currentColor;
-}
-
-.switch button:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-.switch button[aria-pressed="true"],
 .site .mast .switch a[aria-current="page"]:not(.tweet *),
 .site .mast .switch a[aria-current="page"]:not(.tweet *):hover {
   background: var(--ink);
@@ -160,19 +133,39 @@ body {
   text-decoration: none;
 }
 
+/* The few lines that say the most. They follow the page's one rule: black on
+   white at the size of everything else, a link is an underline, and a
+   company's colour shows only while its link is under the cursor. */
+.points {
+  padding-bottom: 32px;
+}
+
+/* the name sits closer to them than it does to a page's own content */
+.home .mast {
+  padding-bottom: 28px;
+}
+
+.points > ul {
+  grid-column: span 9;
+}
+
+.points li {
+  line-height: 1.65;
+}
+
 /* work */
-/* two tiles to a row in both views */
+/* two tiles to a row */
 .work > * {
   grid-column: span 6;
 }
 
 .work {
-  row-gap: 40px;
+  row-gap: 32px;
 }
 
 .shot {
   display: block;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
   border: 1px solid var(--ink);
 }
 
@@ -232,8 +225,8 @@ body {
 }
 
 .lists {
-  margin-top: 64px;
-  padding-top: 20px;
+  margin-top: 48px;
+  padding-top: 16px;
   border-top: 1px solid var(--ink);
   row-gap: 32px;
 }
@@ -331,6 +324,11 @@ body {
   mix-blend-mode: difference;
 }
 
+/* its head alone is in the accent, on a layer of its own */
+.runner-head {
+  mix-blend-mode: normal;
+}
+
 .bits > canvas {
   position: absolute;
   left: 0;
@@ -356,13 +354,20 @@ body {
     grid-column: span 12;
   }
 
+  /* on a phone the links run along one line under the name */
+  .mast ul {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    gap: 4px 16px;
+  }
+
   .mast {
     row-gap: 28px;
     padding-bottom: 40px;
   }
 
   .row > .name {
-    font-size: 16vw;
+    font-size: 13vw;
   }
 
   .lists > *,
@@ -372,6 +377,27 @@ body {
 
   .work > * {
     grid-column: span 12;
+  }
+
+  .points {
+    padding-bottom: 28px;
+  }
+
+  .home .mast {
+    padding-bottom: 24px;
+  }
+
+  /* a sentence wraps on a phone, so the lines are evened out and set apart */
+  .points > ul {
+    grid-column: span 12;
+  }
+
+  .points li {
+    text-wrap: balance;
+  }
+
+  .points li + li {
+    margin-top: 8px;
   }
 
   .lists {
@@ -399,10 +425,24 @@ body {
 }
 
 /* over anything clickable it doubles, still on the 4px grid */
-.cursor[data-state="over"] {
+.cursor[data-state="over"],
+.cursor[data-state="link"] {
   width: 32px;
   height: 32px;
   margin: -8px 0 0 -8px;
+}
+
+/* over a link the tile is the accent, laid under the words like a marker */
+.cursor[data-state="link"] {
+  background: color-mix(in srgb, var(--accent) 32%, #fff);
+  mix-blend-mode: multiply;
+}
+
+/* so the words stay in ink there; without the tile they take the accent */
+.has-cursor .home a:not(.tinted):hover,
+.has-cursor .site a:not(.tweet *):hover,
+.has-cursor .site .post a:not(.tweet *):hover {
+  color: var(--ink);
 }
 
 .has-cursor,
@@ -411,17 +451,17 @@ body {
 }
 
 /* inside a post the ordinary cursor comes back, for selecting and reading */
-.has-cursor .post,
-.has-cursor .post * {
+.has-cursor .prose,
+.has-cursor .prose * {
   cursor: revert !important;
 }
 
 /* ---------- inner pages: writing and posts ---------- */
 
 .site {
-  max-width: 1280px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 40px 40px 96px;
+  padding: 32px 32px 80px;
 }
 
 /* embedded posts bring their own link styles, so leave those alone */
@@ -433,26 +473,12 @@ body {
 }
 
 .site a:not(.tweet *):hover {
-  background: var(--ink);
-  color: var(--paper);
-  text-decoration-color: transparent;
+  color: var(--accent);
 }
 
 .site :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
-}
-
-/* everything below the header reads in one centred column */
-.site main {
-  max-width: 660px;
-  margin: 0 auto;
-}
-
-/* writing index: each post is a row on the same grid as the header, so the
-   title sits under the name, the summary under the nav, the date under the links */
-.site main:has(.posts) {
-  max-width: none;
 }
 
 .sr-only {
@@ -464,223 +490,407 @@ body {
   white-space: nowrap;
 }
 
+/* writing index: a plain list on the same grid as the header. The title is
+   in ink, what it is about and when are in grey, and nothing is ruled off. */
 .posts {
+  --soft: #74747c;
+  max-width: 540px;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--ink);
 }
 
-/* the footer's rule closes the list */
-.posts li:last-child {
-  border-bottom: 0;
-}
-
-.posts li {
+/* title and date on one line, what it is about underneath */
+.site .posts a:not(.tweet *) {
   align-items: baseline;
-  padding: 22px 0 24px;
-  border-bottom: 1px solid var(--ink);
-}
-
-.posts h2 {
-  grid-column: span 6;
-  margin: 0;
-  font-size: 30px;
-  line-height: 1.1;
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
-
-.site .posts h2 a:not(.tweet *) {
+  row-gap: 2px;
+  padding: 6px 0;
+  color: var(--soft);
   text-decoration: none;
 }
 
+.site .posts a:not(.tweet *):hover {
+  background: none;
+  color: var(--soft);
+}
+
+.posts h2 {
+  grid-column: span 9;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.posts a:hover h2 {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
 .posts p {
+  grid-column: span 12;
   margin: 0;
 }
 
 .posts time {
+  grid-column: 10 / span 3;
+  grid-row: 1;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-/* a post: one centred column, sized for reading (about 70 characters a line).
-   Spacing is in em so it scales with the text. */
-.site main:has(.post) {
-  max-width: none;
+/* the list has no rule of its own, so the footer's sits further off and pale */
+main:has(.posts) + .lists {
+  margin-top: 72px;
+  border-color: #ebebef;
 }
+
+/* ---------- a post ----------
+   The 1-bit rule stops at the header, which is the one loud thing on the page.
+   Under it a post is set for reading, as the old site's were: one short
+   column in the middle of the screen, about 65 characters a line, with open
+   leading, tones instead of pure black, and headings that stand out. */
 
 .post {
-  max-width: 660px;
-  margin: 0 auto;
-  font-size: 17px;
-  line-height: 1.7;
+  --text: #3a3a41;
+  --strong: #141417;
+  --soft: #8a8a93;
+  --line: #ebebef;
+  --wash: #f6f6f8;
+  color: var(--text);
 }
 
-.post p,
-.post li {
-  text-wrap: pretty;
-}
-
-.post h1,
-.post h2,
-.post h3,
-.post h4 {
-  font-weight: 600;
-  text-wrap: balance;
-}
-
-.post h1 {
-  margin: 0 0 0.4em;
-  font-size: 2.3em;
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-}
-
-/* the line under the title */
-.post h1 + p {
-  margin-bottom: 3em;
-  font-size: 1.1em;
-}
-
-.post h2 {
-  margin: 2.4em 0 0.6em;
-  font-size: 1.5em;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-}
-
-.post h3 {
-  margin: 2em 0 0.5em;
-  font-size: 1.15em;
-  line-height: 1.35;
-}
-
-.post h4 {
-  margin: 1.8em 0 0.4em;
-  font-size: 1em;
-}
-
-.post p,
-.post ul,
-.post ol,
-.post blockquote,
-.post table {
-  margin: 0 0 1.25em;
-}
-
-.post ul,
-.post ol {
-  padding-left: 1.4em;
-}
-
-.post ul {
-  list-style: square;
-}
-
-.post li + li {
-  margin-top: 0.35em;
-}
-
-.post li > ul,
-.post li > ol {
-  margin: 0.35em 0 0;
-}
-
-.post li > p {
-  margin-bottom: 0.5em;
-}
-
-.post strong {
-  font-weight: 600;
-}
-
-.post blockquote {
-  padding-left: 1.1em;
-  border-left: 2px solid var(--ink);
-}
-
-.post blockquote > :last-child {
-  margin-bottom: 0;
-}
-
-.post hr {
-  margin: 3em 0;
-  border: 0;
-  border-top: 1px solid var(--ink);
-}
-
-.post code {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 0.86em;
-}
-
-.post :not(pre) > code {
-  padding: 1px 4px;
-  border: 1px solid var(--ink);
-}
-
-.post pre {
-  margin: 1.8em 0;
-  padding: 16px 18px;
-  overflow-x: auto;
-  border: 1px solid var(--ink);
-  font-size: 13.5px;
+/* The top of a post is a small label, not a headline: the title at text size
+   in ink, what it is about and when in grey, and a pale rule before the text. */
+.post-head {
+  row-gap: 0;
+  padding: 16px 0 0;
+  font-size: 15px;
   line-height: 1.6;
 }
 
-.post pre code {
+.post-head > * {
+  grid-column: 4 / span 6;
+  justify-self: center;
+  width: 100%;
+  max-width: 540px;
+}
+
+.post-head h1 {
+  order: 1;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--strong);
+}
+
+.post-head .deck {
+  order: 2;
+  margin: 0;
+  color: var(--soft);
+}
+
+/* when it was written matters least, so it is the smallest and palest line */
+.post-meta {
+  order: 3;
+  margin: 10px 0 0;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: #a9a9b1;
+  font-variant-numeric: tabular-nums;
+}
+
+.post-main {
+  align-items: start;
+  padding-top: 32px;
+}
+
+.row > .prose {
+  grid-column: 4 / span 6;
+  justify-self: center;
+  width: 100%;
+  max-width: 540px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* the sections, small and out of the way in the left margin */
+.row > .contents {
+  grid-column: 1 / span 2;
+  position: sticky;
+  top: 40px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--soft);
+  scrollbar-width: none;
+}
+
+.post .contents .label {
+  margin: 0 0 12px;
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.contents ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contents li {
+  margin-top: 8px;
+}
+
+.contents ol ol {
+  padding-left: 12px;
+}
+
+.site .contents a:not(.tweet *) {
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.site .contents a:not(.tweet *):hover,
+.site .contents a[aria-current]:not(.tweet *) {
+  background: none;
+  color: var(--strong);
+}
+
+/* Spacing in the text is generous, and set in px where it separates sections */
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose p,
+.prose li {
+  text-wrap: pretty;
+}
+
+.prose h2,
+.prose h3,
+.prose h4 {
+  font-weight: 600;
+  color: var(--strong);
+  text-wrap: balance;
+  scroll-margin-top: 40px;
+}
+
+.prose h2 {
+  margin: 48px 0 12px;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.prose h3 {
+  margin: 32px 0 8px;
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.prose h4 {
+  margin: 24px 0 6px;
+  font-size: 1em;
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose table {
+  margin: 0 0 1.3em;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.3em;
+}
+
+.prose li + li {
+  margin-top: 0.45em;
+}
+
+.prose li::marker {
+  color: var(--soft);
+}
+
+.prose li > ul,
+.prose li > ol {
+  margin: 0.45em 0 0;
+}
+
+.prose li > p {
+  margin-bottom: 0.5em;
+}
+
+/* emphasis is a step darker and a step heavier, never bold */
+.prose strong {
+  font-weight: 600;
+  color: var(--strong);
+}
+
+/* links are underlined in grey and darken; nothing turns into a black block */
+.site .post a:not(.tweet *) {
+  text-decoration-color: #c2c2ca;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+
+.site .post a:not(.tweet *):hover {
+  background: none;
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+
+.prose blockquote {
+  margin: 24px 0;
+  padding-left: 22px;
+  border-left: 1px solid #d3d3da;
+  color: var(--strong);
+}
+
+.prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.prose hr {
+  margin: 56px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.prose code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.84em;
+}
+
+.prose :not(pre) > code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--wash);
+}
+
+.prose pre {
+  margin: 24px 0;
+  padding: 20px 22px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--wash);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.prose pre code {
   font-size: inherit;
 }
 
-/* syntax in one colour: weight and slant do the work */
-.post pre .token.keyword,
-.post pre .token.function,
-.post pre .token.class-name {
-  font-weight: 600;
+/* syntax in one colour: tone does the work */
+.prose pre .token.keyword,
+.prose pre .token.function,
+.prose pre .token.class-name {
+  color: var(--strong);
+  font-weight: 500;
 }
 
-.post pre .token.comment {
-  font-style: italic;
+.prose pre .token.comment {
+  color: var(--soft);
 }
 
-.post table {
+.prose table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9em;
 }
 
-.post th,
-.post td {
-  padding: 8px 12px 8px 0;
-  border-bottom: 1px solid var(--ink);
+.prose th {
+  font-weight: 500;
+  color: var(--strong);
+}
+
+.prose th,
+.prose td {
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
 }
 
+/* pictures are as wide as the text and no wider; a small or tall one keeps
+   its own size */
 .post-image {
   display: block;
-  margin: 2.2em 0;
+  margin: 24px 0;
 }
 
 /* two pictures in a row sit closer together */
 .post-image + .post-image {
-  margin-top: -1.2em;
+  margin-top: -16px;
 }
 
 .post-image img {
   display: block;
+  box-sizing: border-box;
   width: 100%;
+  max-width: var(--widest, 100%);
   height: auto;
+  border: 1px solid var(--line);
 }
 
 .tweet {
-  margin: 2.2em 0;
+  margin: 24px 0;
 }
 
 .tweet > div {
-  margin: 0 auto;
+  margin: 0;
+}
+
+/* the posts either side of this one */
+.post-next {
+  margin-top: 56px;
+}
+
+.post-next > * {
+  grid-column: span 3;
+}
+
+.post-next > :first-child {
+  grid-column: 4 / span 3;
+}
+
+.site .post .post-next a:not(.tweet *) {
+  text-decoration: none;
+}
+
+.post-next span {
+  display: block;
+}
+
+.post-next .label {
+  font-weight: 400;
+  color: var(--soft);
+}
+
+.post-next .title {
+  font-weight: 500;
+  color: var(--strong);
+}
+
+.site .post .post-next a:not(.tweet *):hover .title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* the footer's rule goes quiet under a post too */
+main:has(.post) + .lists {
+  margin-top: 72px;
+  border-color: #ebebef;
 }
 
 @media (max-width: 899px) {
@@ -688,20 +898,58 @@ body {
     padding: 24px 20px 72px;
   }
 
-  .posts li > * {
+  .posts h2 {
+    grid-column: span 8;
+  }
+
+  .posts time {
+    grid-column: 9 / span 4;
+  }
+
+  .post-head {
+    padding: 0;
+  }
+
+
+  .post-main {
+    padding-top: 28px;
+  }
+
+  .post-head > * {
     grid-column: span 12;
   }
 
-  .posts h2 {
-    margin-bottom: 8px;
-    font-size: 24px;
+  .post-main {
+    row-gap: 40px;
   }
 
-  .post {
-    font-size: 16px;
+  .row > .prose {
+    grid-column: span 12;
   }
 
-  .post h1 {
-    font-size: 2em;
+  /* the contents come first, as a plain list */
+  .row > .contents {
+    grid-column: span 12;
+    position: static;
+    max-height: none;
+    padding: 0 0 24px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+
+  .post-next {
+    margin-top: 56px;
+    row-gap: 20px;
+  }
+
+  .post-next > *,
+  .post-next > :first-child {
+    grid-column: span 12;
+  }
+
+
+
+  .post-next > span:empty {
+    display: none;
   }
 }

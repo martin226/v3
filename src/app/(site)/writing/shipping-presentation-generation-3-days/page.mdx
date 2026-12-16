@@ -6,8 +6,6 @@ import Rendering from "./rendering.png";
 import UseCases from "./use-cases.png";
 import ThemedTweet from "@/app/components/ThemedTweet";
 
-# Shipping a Presentation Generator in 3 Days
-
 <Image src={SlideItIn} alt="Slide It In" />
 
 A few days ago, I was studying for my CS 146 midterm, which I should be doing right now instead of writing this....
@@ -27,8 +25,6 @@ That gave me an idea. What if I could take a document, or multiple documents, an
 I thought it would be a fun project to work on over the next couple of days. Who cares about the midterm anyways?
 
 As for the name of the project, I'll let you guess why I chose "Slide it In". ([definitely not this](https://knowyourmeme.com/memes/dih-to-yo-crack-slide-that-shi-in-gng-%F0%9F%92%94))
-
-## Table of Contents
 
 ## The Plan
 
@@ -333,7 +329,9 @@ export const meta = {
   description: "How I shipped justslideitin.com in 3 days, from idea to production.",
 }
 
+export const metadata = { title: meta.title, description: meta.description };
+
 export default function MDXPage({ children }) {
-  return <MdxLayout>{children}</MdxLayout>
+  return <MdxLayout meta={meta}>{children}</MdxLayout>
 
 }
