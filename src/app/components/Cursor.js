@@ -29,11 +29,13 @@ export default function Cursor() {
       x = e.clientX;
       y = e.clientY;
       const el = e.target instanceof Element ? e.target : null;
-      tile.dataset.state = !el || el.closest(".post")
+      tile.dataset.state = !el || el.closest(".prose")
         ? "off"
-        : el.closest("a, button, [data-resolve]")
+        : el.closest("[data-resolve], .name, .tinted")
           ? "over"
-          : "on";
+          : el.closest("a, button")
+            ? "link"
+            : "on";
       if (!raf) raf = requestAnimationFrame(place);
     };
     const onLeave = () => {

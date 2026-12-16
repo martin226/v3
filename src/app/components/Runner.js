@@ -235,7 +235,9 @@ function line(ctx, a, b) {
 
 // With `fine` it is drawn as smooth strokes at the screen's own resolution:
 // what the pixel figure resolves to under the cursor, as the letters do.
-function paint(ctx, p, fine) {
+// the body and the head are painted apart: the head is the one spot of colour
+function paint(ctx, p, fine, part) {
+  if (part === "head") return paintHead(ctx, p, fine);
   const limb = (from, to, l1, l2, side) => {
     const [mid, end] = bend(from, to, l1, l2, side);
     if (fine) {
@@ -257,8 +259,11 @@ function paint(ctx, p, fine) {
   limb(p.hip, p.foot2, THIGH, SHIN, p.knee ?? -p.dir);
   limb(p.neck, p.hand1, ARM, ARM, p.elbow ?? p.dir);
   limb(p.neck, p.hand2, ARM, ARM, p.elbow ?? p.dir);
+  if (fine) ctx.stroke();
+}
+
+function paintHead(ctx, p, fine) {
   if (fine) {
-    ctx.stroke();
     ctx.beginPath();
     ctx.arc(p.head[0] + 0.5, p.head[1] + 0.5, 1.9, 0, Math.PI * 2);
     ctx.fill();
@@ -283,12 +288,15 @@ function paint(ctx, p, fine) {
 
 export default function Runner() {
   const ref = useRef(null);
+  const headRef = useRef(null);
 
   useEffect(() => {
     const canvas = ref.current;
     const bits = canvas.parentElement.querySelector(".bits");
     if (!bits) return;
     const ctx = canvas.getContext("2d");
+    const cap = headRef.current;
+    const capCtx = cap.getContext("2d");
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let top = null; // height of the letters under each column, Infinity where there are none
@@ -326,12 +334,14 @@ export default function Runner() {
       const h = Math.round(map.H * k) + HEAD;
       size = [w, h];
       scale = PX * Math.max(1, Math.round(window.devicePixelRatio || 1));
-      canvas.width = w * scale;
-      canvas.height = h * scale;
-      canvas.style.width = w * PX + "px";
-      canvas.style.height = h * PX + "px";
-      canvas.style.left = bits.offsetLeft - SIDE * PX + "px";
-      canvas.style.top = bits.offsetTop - HEAD * PX + "px";
+      for (const c of [canvas, cap]) {
+        c.width = w * scale;
+        c.height = h * scale;
+        c.style.width = w * PX + "px";
+        c.style.height = h * PX + "px";
+        c.style.left = bits.offsetLeft - SIDE * PX + "px";
+        c.style.top = bits.offsetTop - HEAD * PX + "px";
+      }
       top = new Float32Array(w).fill(Infinity);
       for (let x = SIDE; x < w - SIDE; x++) {
         const c = Math.min(map.W - 1, Math.floor((x - SIDE) / k));
@@ -405,13 +415,16 @@ export default function Runner() {
       shown = pose;
       // near the cursor it resolves, like the letters under the lens
       const fine = watching || reach(pose) < LENS;
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.clearRect(0, 0, size[0], size[1]);
-      ctx.translate(0, -1); // feet rest on the letters' top row, not in it
-      ctx.fillStyle = ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 0.85;
-      ctx.lineCap = ctx.lineJoin = "round";
-      paint(ctx, pose, fine);
+      // white on a difference blend for the body, the accent for the head
+      for (const [c, ink, part] of [[ctx, "#fff", "body"], [capCtx, "#2450ff", "head"]]) {
+        c.setTransform(scale, 0, 0, scale, 0, 0);
+        c.clearRect(0, 0, size[0], size[1]);
+        c.translate(0, -1); // feet rest on the letters' top row, not in it
+        c.fillStyle = c.strokeStyle = ink;
+        c.lineWidth = 0.85;
+        c.lineCap = c.lineJoin = "round";
+        paint(c, pose, fine, part);
+      }
     }
 
     // ease from however it is standing now into a pose, and stay in one
@@ -806,5 +819,10 @@ export default function Runner() {
     };
   }, []);
 
-  return <canvas className="runner" ref={ref} aria-hidden="true" />;
+  return (
+    <>
+      <canvas className="runner" ref={ref} aria-hidden="true" />
+      <canvas className="runner runner-head" ref={headRef} aria-hidden="true" />
+    </>
+  );
 }

@@ -22,7 +22,6 @@ export default async function sitemap() {
 
   return [
     { url: BASE_URL },
-    { url: `${BASE_URL}/projects` },
     { url: `${BASE_URL}/writing` },
     ...posts,
   ];

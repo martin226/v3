@@ -18,10 +18,6 @@ import SFImg from "./sf.jpg";
 
 import ThemedTweet from "@/app/components/ThemedTweet";
 
-# Lessons from 2025
-
-_Non-Linearity, The Games We Play, Side Questing_
-
 ## Foreword
 
 Last year, I wrote my first [public annual reflection](/writing/reflecting-on-2024). I wrote about growth, comparison, ego, agency, and the people who shaped my year. That introspection ended up mattering more than I expected, and it made something feel obvious in hindsight, this is a habit I want to keep.
@@ -31,8 +27,6 @@ If there is anything 2024 reinforced, it is that building in public works. The l
 ### Short on time?
 
 Chat with my reflection on ChatGPT [here](https://chatgpt.com/share/69559a78-5150-800b-9dbb-5db7dce93893).
-
-## Table of Contents
 
 ## A year that only makes sense in hindsight
 
@@ -460,12 +454,13 @@ I'm excited to see what 2026 brings.
 
 export const meta = {
   title: "Lessons from 2025",
+  subtitle: "Non-linearity, the games we play, side questing.",
   date: "12-31-2025",
   tags: ["personal", "reflection"],
   description: "A reflection on 2025 covering agency, leverage, games worth playing, and environment changes.",
 }
 
 export default function MDXPage({ children }) {
-  return <MdxLayout>{children}</MdxLayout>
+  return <MdxLayout meta={meta}>{children}</MdxLayout>
 
 }

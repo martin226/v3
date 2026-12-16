@@ -27,7 +27,7 @@ export const experience = [
     href: "https://polymarket.com",
     what: "Engineering",
     where: "New York, NY",
-    dates: "Sep 2025 – Present",
+    dates: "Sep 2025 – Oct 2026",
     picture: picture(PolymarketTile),
     flat: true,
   },

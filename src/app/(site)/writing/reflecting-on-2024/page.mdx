@@ -1,7 +1,5 @@
 import MdxLayout from "@/app/layouts/MdxLayout";
 
-# Reflecting on 2024
-
 ## Foreword
 
 Last year, I ended 2023 with a reflection of sorts. I wrote about my biggest lessons, things that went well and things I could've done better, and my outlook on 2024. This introspection was instrumental towards my personal growth and is something I intend to do indefinitely. Last year, I kept this reflection private.
@@ -125,7 +123,9 @@ export const meta = {
   description: "A reflection on my year in 2024, covering growth, comparison, ego, agency, character, and an outlook for 2025.",
 }
 
+export const metadata = { title: meta.title, description: meta.description };
+
 export default function MDXPage({ children }) {
-  return <MdxLayout>{children}</MdxLayout>
+  return <MdxLayout meta={meta}>{children}</MdxLayout>
 
 }

@@ -7,6 +7,10 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
   },
+  // projects used to have a page of their own; they are on the home page now
+  async redirects() {
+    return [{ source: "/projects", destination: "/", permanent: true }];
+  },
 };
 
 const withMDX = createMDX({
