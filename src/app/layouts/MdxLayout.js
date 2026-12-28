@@ -5,7 +5,7 @@ import { day, getPosts } from "@/app/(site)/writing/posts";
 // A post: the title and the text in one column down the middle of the page,
 // with the sections listed small in the left margin.
 export default async function MdxLayout({ meta, children }) {
-  const posts = await getPosts();
+  const posts = await getPosts(meta.title);
   const at = posts.findIndex((post) => post.title === meta.title);
   const post = posts[at];
   const newer = posts[at - 1];

@@ -25,7 +25,6 @@ This file is the plain-text version of https://martinsit.ca for language models 
 ## Writing
 
 - [Lessons from 2025](https://martinsit.ca/writing/lessons-from-2025): A reflection on 2025 covering agency, leverage, games worth playing, and environment changes.
-- [Shipping a Presentation Generator in 3 Days](https://martinsit.ca/writing/shipping-presentation-generation-3-days): How justslideitin.com went from idea to production in 3 days.
 - [Reflecting on 2024](https://martinsit.ca/writing/reflecting-on-2024): A reflection on 2024, covering growth, comparison, ego, agency, character, and an outlook for 2025.
 
 ## Elsewhere

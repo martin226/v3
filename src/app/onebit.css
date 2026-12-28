@@ -450,8 +450,11 @@ body {
   cursor: none !important;
 }
 
-/* inside a post the ordinary cursor comes back, for selecting and reading */
-.has-cursor .prose,
+/* Reset the inherited hidden cursor before restoring native link and text cursors. */
+.has-cursor .prose {
+  cursor: auto !important;
+}
+
 .has-cursor .prose * {
   cursor: revert !important;
 }

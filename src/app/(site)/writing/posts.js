@@ -35,8 +35,8 @@ function read(slug) {
   return { sections, words, minutes: Math.max(1, Math.round(words / 230)) };
 }
 
-// Every post, newest first. A post is a folder here with a page.mdx in it.
-export async function getPosts() {
+// Keep an archived post available to its own layout without listing it elsewhere.
+export async function getPosts(currentTitle) {
   const slugs = fs
     .readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -47,5 +47,7 @@ export async function getPosts() {
       return { ...meta, slug, ...read(slug) };
     })
   );
-  return posts.sort((a, b) => new Date(b.date) - new Date(a.date));
+  return posts
+    .filter((post) => !post.archived || post.title === currentTitle)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
 }
