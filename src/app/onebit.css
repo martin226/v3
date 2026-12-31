@@ -319,6 +319,11 @@ body {
 /* white on a difference blend: black over the page, white over the letters */
 .runner {
   position: absolute;
+  /* Keep the default 300px canvas out of layout until the name is measured. */
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
   pointer-events: none;
   image-rendering: pixelated;
   mix-blend-mode: difference;
