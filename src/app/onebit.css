@@ -956,6 +956,11 @@ main:has(.post) + .lists {
     font-size: 14px;
   }
 
+  /* Expanding subsections above the article shifts the page during scrolling. */
+  .contents ol ol {
+    display: none;
+  }
+
   .post-next {
     margin-top: 56px;
     row-gap: 20px;
